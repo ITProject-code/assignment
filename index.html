@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Student Result Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px 50px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 26px;
+            color: #1a2a3a;
+            margin-bottom: 5px;
+        }
+        .sub {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+        .search-box input:focus {
+            border-color: #2a7de1;
+        }
+        .search-box button {
+            padding: 12px 28px;
+            background: #2a7de1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .search-box button:hover {
+            background: #1a5fb4;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            background: #f8fafc;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .found {
+            color: #0a7a3a;
+            width: 100%;
+        }
+        .not-found {
+            color: #b33c3c;
+        }
+        .name {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        .id {
+            color: #555;
+            font-size: 16px;
+        }
+        .subjects-grid {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 20px;
+            text-align: left;
+            font-size: 14px;
+            background: #f0f4fa;
+            padding: 12px 20px;
+            border-radius: 8px;
+        }
+        .subjects-grid .subject-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #e0e6ee;
+        }
+        .subjects-grid .subject-item:last-child {
+            border-bottom: none;
+        }
+        .subject-name {
+            color: #555;
+        }
+        .subject-mark {
+            font-weight: bold;
+            color: #1a2a3a;
+        }
+        .result-summary {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            font-size: 14px;
+        }
+        .summary-item {
+            background: #e8edf5;
+            padding: 8px 10px;
+            border-radius: 6px;
+        }
+        .summary-item .label {
+            color: #555;
+            font-size: 12px;
+        }
+        .summary-item .value {
+            font-weight: bold;
+            font-size: 16px;
+            color: #1a2a3a;
+        }
+        .rank-badge {
+            display: inline-block;
+            background: #ffd700;
+            color: #1a2a3a;
+            padding: 4px 16px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        .grade-badge {
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 10px;
+            margin-left: 8px;
+        }
+        .grade-Aplus { background: #1a7a3a; color: white; }
+        .grade-A { background: #4caf50; color: white; }
+        .grade-B { background: #8bc34a; color: white; }
+        .grade-C { background: #ffc107; color: #1a2a3a; }
+        .grade-D { background: #ff9800; color: white; }
+        .grade-F { background: #f44336; color: white; }
+        .hint {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #999;
+        }
+        .footer-note {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📘 Student Result Portal</h1>
+    <p class="sub">Grade 9 Result Portal</p>
+
+    <div class="search-box">
+        <input type="text" id="studentId" placeholder="Student ID" />
+        <button onclick="searchStudent()">Search</button>
+    </div>
+
+    <div id="result">
+        <span style="color: #999;">Enter Student ID</span>
+    </div>
+    <div class="hint">Example: Gse_001, Gse_015, Gse_042</div>
+    <div class="footer-note">📊 Subject-wise marks displayed</div>
+</div>
+
+<script>
+    // ---------- STUDENT DATABASE WITH SUBJECTS ----------
+    const students = {
+        "Gse_001": {
+            name: "Abdurahman Tajudin",
+            subjects: { Math: 92, English: 88, Science: 95, History: 85, Geography: 90 },
+            rank: 1
+        },
+        "Gse_002": {
+            name: "Aliyi Muhammad Hussein",
+            subjects: { Math: 85, English: 90, Science: 88, History: 92, Geography: 87 },
+            rank: 3
+        },
+        "Gse_003": {
+            name: "Asanti Sulxan",
+            subjects: { Math: 78, English: 85, Science: 90, History: 82, Geography: 88 },
+            rank: 5
+        },
+        "Gse_004": {
+            name: "Asma Tajudin",
+            subjects: { Math: 90, English: 92, Science: 85, History: 88, Geography: 86 },
+            rank: 4
+        },
+        "Gse_005": {
+            name: "Asha Muhammad",
+            subjects: { Math: 95, English: 93, Science: 92, History: 90, Geography: 91 },
+            rank: 1
+        },
+        "Gse_006": {
+            name: "Bona Jamal",
+            subjects: { Math: 80, English: 75, Science: 85, History: 78, Geography: 82 },
+            rank: 10
+        },
+        "Gse_007": {
+            name: "Chali Hussein",
+            subjects: { Math: 72, English: 80, Science: 78, History: 85, Geography: 80 },
+            rank: 12
+        },
+        "Gse_008": {
+            name: "Isra Yasir",
+            subjects: { Math: 94, English: 91, Science: 89, History: 93, Geography: 90 },
+            rank: 2
+        },
+        "Gse_009": {
+            name: "Fenet Abdul Karim",
+            subjects: { Math: 82, English: 88, Science: 90, History: 84, Geography: 86 },
+            rank: 6
+        },
+        "Gse_010": {
+            name: "Fraol Kebada",
+            subjects: { Math: 70, English: 75, Science: 80, History: 78, Geography: 82 },
+            rank: 18
+        },
+        "Gse_011": {
+            name: "Hidaya Ahmed",
+            subjects: { Math: 85, English: 82, Science: 88, History: 90, Geography: 87 },
+            rank: 7
+        },
+        "Gse_012": {
+            name: "Horenus Gamule",
+            subjects: { Math: 75, English: 78, Science: 82, History: 80, Geography: 85 },
+            rank: 14
+        },
+        "Gse_013": {
+            name: "Kalid Abdulsemad",
+            subjects: { Math: 96, English: 94, Science: 93, History: 92, Geography: 94 },
+            rank: 1
+        },
+        "Gse_014": {
+            name: "Kalid Isa",
+            subjects: { Math: 80, English: 82, Science: 85, History: 88, Geography: 80 },
+            rank: 11
+        },
+        "Gse_015": {
+            name: "Qanani Awal Is",
+            subjects: { Math: 88, English: 90, Science: 85, History: 92, Geography: 88 },
+            rank: 5
+        },
+        "Gse_016": {
+            name: "Makfira Abdulsemad",
+            subjects: { Math: 86, English: 88, Science: 90, History: 85, Geography: 87 },
+            rank: 6
+        },
+        "Gse_017": {
+            name: "Manal Isak",
+            subjects: { Math: 68, English: 72, Science: 75, History: 78, Geography: 80 },
+            rank: 22
+        },
+        "Gse_018": {
+            name: "Muhammad Adam",
+            subjects: { Math: 98, English: 96, Science: 97, History: 95, Geography: 96 },
+            rank: 1
+        },
+        "Gse_019": {
+            name: "Museyba Nure",
+            subjects: { Math: 82, English: 85, Science: 88, History: 90, Geography: 85 },
+            rank: 9
+        },
+        "Gse_020": {
+            name: "Nabila Muhammad Isa",
+            subjects: { Math: 78, English: 80, Science: 82, History: 85, Geography: 83 },
+            rank: 12
+        },
+        "Gse_021": {
+            name: "Naif Amin",
+            subjects: { Math: 72, English: 78, Science: 80, History: 82, Geography: 76 },
+            rank: 17
+        },
+        "Gse_022": {
+            name: "Nanati Hailu",
+            subjects: { Math: 65, English: 70, Science: 72, History: 75, Geography: 78 },
+            rank: 25
+        },
+        "Gse_023": {
+            name: "Naol Jemal",
+            subjects: { Math: 70, English: 75, Science: 78, History: 80, Geography: 75 },
+            rank: 20
+        },
+        "Gse_024": {
+            name: "Nesradin Adam",
+            subjects: { Math: 76, English: 80, Science: 82, History: 85, Geography: 80 },
+            rank: 14
+        },
+        "Gse_025": {
+            name: "Nebila Muhammad Amin",
+            subjects: { Math: 84, English: 86, Science: 88, History: 90, Geography: 85 },
+            rank: 8
+        },
+        "Gse_026": {
+            name: "Naima",
+            subjects: { Math: 62, English: 68, Science: 72, History: 75, Geography: 70 },
+            rank: 26
+        },
+        "Gse_027": {
+            name: "Najat Siraj",
+            subjects: { Math: 70, English: 75, Science: 80, History: 78, Geography: 82 },
+            rank: 18
+        },
+        "Gse_028": {
+            name: "Najum Mikear",
+            subjects: { Math: 74, English: 78, Science: 82, History: 80, Geography: 84 },
+            rank: 15
+        },
+        "Gse_029": {
+            name: "Rebah Muhammad",
+            subjects: { Math: 68, English: 72, Science: 75, History: 78, Geography: 76 },
+            rank: 24
+        },
+        "Gse_030": {
+            name: "Reyan Jibril",
+            subjects: { Math: 88, English: 90, Science: 85, History: 92, Geography: 88 },
+            rank: 5
+        },
+        "Gse_031": {
+            name: "Samir Ahmed",
+            subjects: { Math: 70, English: 76, Science: 78, History: 82, Geography: 80 },
+            rank: 19
+        },
+        "Gse_032": {
+            name: "Robel Ayele",
+            subjects: { Math: 68, English: 74, Science: 78, History: 80, Geography: 75 },
+            rank: 21
+        },
+        "Gse_033": {
+            name: "Sami Haile",
+            subjects: { Math: 75, English: 80, Science: 82, History: 85, Geography: 80 },
+            rank: 12
+        },
+        "Gse_034": {
+            name: "Sami Tilaye",
+            subjects: { Math: 80, English: 82, Science: 85, History: 88, Geography: 82 },
+            rank: 10
+        },
+        "Gse_035": {
+            name: "Samar Kedi",
+            subjects: { Math: 88, English: 90, Science: 92, History: 88, Geography: 90 },
+            rank: 5
+        },
+        "Gse_036": {
+            name: "Sena Guddata",
+            subjects: { Math: 86, English: 88, Science: 90, History: 85, Geography: 87 },
+            rank: 6
+        },
+        "Gse_037": {
+            name: "Sifan Hussein",
+            subjects: { Math: 74, English: 78, Science: 82, History: 80, Geography: 84 },
+            rank: 16
+        },
+        "Gse_038": {
+            name: "Sifan Adunya",
+            subjects: { Math: 78, English: 82, Science: 84, History: 85, Geography: 82 },
+            rank: 12
+        },
+        "Gse_039": {
+            name: "Sinbona Abi",
+            subjects: { Math: 66, English: 72, Science: 75, History: 78, Geography: 80 },
+            rank: 23
+        },
+        "Gse_040": {
+            name: "Soretti Muftih",
+            subjects: { Math: 72, English: 78, Science: 80, History: 82, Geography: 76 },
+            rank: 17
+        },
+        "Gse_041": {
+            name: "Yusra Kamil",
+            subjects: { Math: 82, English: 85, Science: 88, History: 90, Geography: 85 },
+            rank: 9
+        },
+        "Gse_042": {
+            name: "Zakir Sultan",
+            subjects: { Math: 90, English: 92, Science: 88, History: 94, Geography: 90 },
+            rank: 4
+        },
+        "Gse_043": {
+            name: "Kahin Zakarias",
+            subjects: { Math: 74, English: 78, Science: 80, History: 82, Geography: 78 },
+            rank: 16
+        },
+        "Gse_044": {
+            name: "Seron",
+            subjects: { Math: 60, English: 65, Science: 70, History: 72, Geography: 68 },
+            rank: 27
+        }
+    };
+
+    // ---------- HELPER: GET GRADE FROM TOTAL ----------
+    function getGrade(total) {
+        if (total >= 480) return { letter: 'A+', class: 'grade-Aplus' };
+        if (total >= 450) return { letter: 'A', class: 'grade-A' };
+        if (total >= 420) return { letter: 'B', class: 'grade-B' };
+        if (total >= 390) return { letter: 'C', class: 'grade-C' };
+        if (total >= 360) return { letter: 'D', class: 'grade-D' };
+        return { letter: 'F', class: 'grade-F' };
+    }
+
+    // ---------- SEARCH FUNCTION ----------
+    function searchStudent() {
+        const input = document.getElementById('studentId');
+        const resultDiv = document.getElementById('result');
+        let id = input.value.trim().replace(/\./g, '');
+        const formattedId = id.charAt(0).toUpperCase() + id.slice(1);
+        const student = students[formattedId];
+
+        if (student) {
+            // Calculate total
+            const subjects = student.subjects;
+            const subjectNames = Object.keys(subjects);
+            const marks = Object.values(subjects);
+            const total = marks.reduce((a, b) => a + b, 0);
+            const grade = getGrade(total);
+
+            // Rank suffix
+            const rankSuffix = (n) => {
+                if (n === 1) return 'st';
+                if (n === 2) return 'nd';
+                if (n === 3) return 'rd';
+                return 'th';
+            };
+
+            // Build subject rows
+            let subjectRows = '';
+            subjectNames.forEach(sub => {
+                subjectRows += `
+                    <div class="subject-item">
+                        <span class="subject-name">📖 ${sub}</span>
+                        <span class="subject-mark">${subjects[sub]} / 100</span>
+                    </div>
+                `;
+            });
+
+            resultDiv.innerHTML = `
+                <div class="found">
+                    <div class="id">✅ ${formattedId}</div>
+                    <div class="name">${student.name}</div>
+                    
+                    <div class="subjects-grid">
+                        ${subjectRows}
+                    </div>
+
+                    <div class="result-summary">
+                        <div class="summary-item">
+                            <div class="label">📊 Total</div>
+                            <div class="value">${total} / 500</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="label">🏅 Rank</div>
+                            <div class="value">#${student.rank}${rankSuffix(student.rank)}</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="label">📈 Grade</div>
+                            <div class="value">${grade.letter}</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 12px;">
+                        <span class="rank-badge">🏆 Rank #${student.rank}${rankSuffix(student.rank)}</span>
+                        <span class="grade-badge ${grade.class}">${grade.letter}</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            resultDiv.innerHTML = `
+                <div class="not-found">
+                    ❌ Student not found: <strong>${id}</strong>
+                </div>
+            `;
+        }
+    }
+
+    // Allow "Enter" key to trigger search
+    document.getElementById('studentId').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchStudent();
+        }
+    });
+</script>
+
+</body>
+</html>
